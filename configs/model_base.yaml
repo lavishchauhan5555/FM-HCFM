@@ -1,0 +1,54 @@
+# FD-HCFM Base Model Configuration (~330M DiT initialized from X-Voice Base + Frozen 80M Mimi)
+model:
+  d_sem: 256
+  d_ac: 512
+  chunk_size: 1              # B_c in {1, 2} (80 ms or 160 ms)
+  text_ahead_frames: 1       # Predict text tokens 1-2 frames (80-160 ms) ahead
+  lid_dim: 128
+  lambda_sem: 0.5
+  lambda_text: 0.25
+  ctmc_eps_stab: 0.001
+  cfg_drop_prob: 0.15
+
+  codec:
+    backend: "auto"          # "auto" | "moshi" | "transformers" | "mock"
+    repo_id: "kyutai/mimi"
+    moshi_repo_id: "kyutai/moshiko-pytorch-bf16"
+    sample_rate: 24000
+    downsample_factor: 1920  # 12.5 Hz -> 80 ms/frame
+    frame_rate: 12.5
+    latent_dim: 512
+    semantic_codebook_size: 2048
+    num_quantizers: 8
+    freeze: true
+
+  calibration:
+    zca_lambda: 1.0e-5
+    jacobian_delta: 1.0e-3
+    max_zca_frames: 450000
+    num_jacobian_utterances: 64
+    jacobian_utterance_frames: 25
+    stats_path: "checkpoints/calibration/mimi_calibration.pt"
+
+  speaker_encoder:
+    backend: "auto"          # "auto" | "speechbrain" | "wavlm" | "builtin"
+    repo_id: "speechbrain/spkrec-ecapa-voxceleb"
+    embedding_dim: 192
+    sample_rate: 16000
+    freeze: true
+
+  backbone:
+    dim: 1024                # Matches XRXRX/X-Voice Base
+    depth: 22
+    heads: 16
+    dim_head: 64
+    ff_mult: 2
+    dropout: 0.0
+    qk_norm: null
+    attn_backend: "torch"
+    use_swiglu: false
+    use_rmsnorm: false
+    checkpoint_activations: false
+    init_from_xvoice: true
+    xvoice_repo_id: "XRXRX/X-Voice"
+    xvoice_weights_file: "XVoice_Base_Stage1/model_600000.safetensors"

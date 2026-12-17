@@ -1,0 +1,21 @@
+# Offline Mimi ZCA Whitening + Decoder-Jacobian Sensitivity Calibration
+model:
+  codec:
+    backend: "auto"          # Uses moshi or transformers kyutai/mimi
+    repo_id: "kyutai/mimi"
+    moshi_repo_id: "kyutai/moshiko-pytorch-bf16"
+    sample_rate: 24000
+    downsample_factor: 1920
+    frame_rate: 12.5
+    latent_dim: 512
+    semantic_codebook_size: 2048
+    num_quantizers: 8
+    freeze: true
+
+  calibration:
+    zca_lambda: 1.0e-5
+    jacobian_delta: 1.0e-3
+    max_zca_frames: 90000    # ~2 hours of 12.5 Hz speech (1 hr = 45,000 frames)
+    num_jacobian_utterances: 64
+    jacobian_utterance_frames: 25
+    stats_path: "checkpoints/calibration/mimi_calibration.pt"

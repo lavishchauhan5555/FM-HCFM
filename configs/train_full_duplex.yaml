@@ -1,0 +1,87 @@
+# Full-Duplex FD-HCFM Training Configuration (X-Voice Backbone + Frozen Mimi + ECAPA-TDNN)
+model:
+  d_sem: 256
+  d_ac: 512
+  chunk_size: 1              # B_c in {1, 2} (80 ms or 160 ms)
+  text_ahead_frames: 1       # 1-2 frames (80-160 ms) ahead for Head 1
+  lid_dim: 128
+  llm_context_dim: 2048      # Qwen2.5-3B hidden size
+  llm_adapter_mid_dim: 512
+  llm_adapter_heads: 8
+  llm_adapter_layers: 2
+  llm_adapter_stride: 2
+  llm_adapter_dropout: 0.1
+  lambda_sem: 0.5
+  lambda_text: 0.25
+  ctmc_eps_stab: 0.001
+  cfg_drop_prob: 0.15
+
+  codec:
+    backend: "auto"          # "auto" | "moshi" | "transformers" | "mock"
+    repo_id: "kyutai/mimi"
+    moshi_repo_id: "kyutai/moshiko-pytorch-bf16"
+    freeze: true
+
+  calibration:
+    stats_path: "checkpoints/calibration/mimi_calibration.pt"
+
+  speaker_encoder:
+    backend: "auto"          # "auto" | "speechbrain" | "wavlm" | "builtin"
+    repo_id: "speechbrain/spkrec-ecapa-voxceleb"
+    embedding_dim: 192
+    freeze: true
+
+  backbone:
+    dim: 1024                # Matches XRXRX/X-Voice Base (~330M DiT)
+    depth: 22
+    heads: 16
+    dim_head: 64
+    ff_mult: 2
+    init_from_xvoice: true   # Initialize transformer_blocks, time_embed, norm_out from X-Voice
+    xvoice_repo_id: "XRXRX/X-Voice"
+    xvoice_weights_file: "XVoice_Base_Stage1/model_600000.safetensors"
+
+training:
+  stage: 1                   # Stage 1: train the duplex DiT without Qwen
+  # Set distinct manifests when Stage 1 and Stage 2 use different conversations.
+  stage1_manifest_path: null
+  stage1_val_manifest_path: null
+  stage2_manifest_path: null
+  stage2_val_manifest_path: null
+  resume_checkpoint: null    # For Stage 2, set to the completed Stage 1 checkpoint
+  require_llm_context: null  # Defaults by stage: false in Stage 1, true in Stage 2
+  run_llm_per_sample: null   # Defaults by stage: false in Stage 1, true in Stage 2
+  llm_device: "cpu"          # Move to "cuda" only if enough VRAM is available alongside DiT
+  llm_max_prompt_tokens: 512
+  llm_max_new_tokens: 128
+  llm_max_context_tokens: 128
+  llm_response_loss_weight: 1.0
+  context_dropout_prob: 0.2
+  context_learning_rate: 1.0e-4
+  manifest_path: "data/duplex_train_manifest.jsonl"
+  val_manifest_path: "data/duplex_val_manifest.jsonl"
+  output_dir: "checkpoints/fd_hcfm_full_duplex"
+  batch_size: 4
+  grad_accum_steps: 4
+  max_steps: 50000
+  learning_rate: 5.0e-5
+  backbone_lr_scale: 0.5     # Fine-tune X-Voice backbone blocks at 0.5x LR vs new fusion/heads
+  min_learning_rate: 1.0e-6
+  warmup_steps: 1000
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  mixed_precision: "bf16"
+  ema_decay: 0.9999
+  use_ema: true
+  num_workers: 4
+  max_seq_frames: 375        # 30 s dual-channel dialogue segments
+  ref_prompt_min_frames: 38  # 3.0 s
+  ref_prompt_max_frames: 100 # 8.0 s
+  chunk_level_forcing: false
+  save_every_steps: 1000
+  val_every_steps: 500
+  log_every_steps: 20
+  seed: 42
+
+inference:
+  llm_model_id: "Qwen/Qwen2.5-3B-Instruct"

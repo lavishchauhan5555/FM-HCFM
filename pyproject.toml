@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fd-hcfm"
+version = "0.1.0"
+description = "Full-Duplex Hierarchical Codec Flow Matching (FD-HCFM) built on X-Voice DiT backbone and Kyutai Mimi codec"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "torch>=2.2.0",
+    "torchaudio>=2.2.0",
+    "numpy>=1.24.0",
+    "scipy>=1.10.0",
+    "soundfile>=0.12.1",
+    "safetensors>=0.4.0",
+    "huggingface_hub>=0.23.0",
+    "transformers>=4.45.0",
+    "einops>=0.7.0",
+    "x-transformers>=1.31.14",
+    "accelerate>=0.33.0",
+    "pyyaml>=6.0",
+    "tqdm>=4.65.0",
+]
+
+[project.optional-dependencies]
+moshi = [
+    "moshi>=0.2.0",
+]
+speaker = [
+    "speechbrain>=1.0.0",
+]
+streaming = [
+    "sounddevice>=0.4.6",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+fd-hcfm-calibrate = "fd_hcfm.cli:calibrate_main"
+fd-hcfm-train = "fd_hcfm.cli:train_main"
+fd-hcfm-infer = "fd_hcfm.cli:infer_main"
+fd-hcfm-precompute-context = "fd_hcfm.cli:precompute_context_main"
+fd-hcfm-precompute-mimi = "fd_hcfm.cli:precompute_mimi_main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["fd_hcfm*"]
+
+[tool.setuptools.package-data]
+fd_hcfm = ["backbones/x_voice/vocab.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

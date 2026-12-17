@@ -1,0 +1,59 @@
+# Low-Latency 80 ms Rolling-Window Full-Duplex Streaming Inference
+model:
+  d_sem: 256
+  d_ac: 512
+  chunk_size: 1
+  text_ahead_frames: 1
+  lid_dim: 128
+  llm_context_dim: 2048
+  llm_adapter_mid_dim: 512
+  llm_adapter_heads: 8
+  llm_adapter_layers: 2
+  llm_adapter_stride: 2
+  llm_adapter_dropout: 0.1
+
+  codec:
+    backend: "auto"
+    repo_id: "kyutai/mimi"
+    moshi_repo_id: "kyutai/moshiko-pytorch-bf16"
+    freeze: true
+
+  calibration:
+    stats_path: "checkpoints/calibration/mimi_calibration.pt"
+
+  speaker_encoder:
+    backend: "auto"
+    repo_id: "speechbrain/spkrec-ecapa-voxceleb"
+    embedding_dim: 192
+    freeze: true
+
+  backbone:
+    dim: 1024
+    depth: 22
+    heads: 16
+    dim_head: 64
+    ff_mult: 2
+    init_from_xvoice: false
+
+inference:
+  checkpoint_path: "checkpoints/fd_hcfm_full_duplex/latest_ema.pt"
+  window_size: 3             # Three-frame lookahead; the incoming t=0 frame is also active
+  w_sem: 2.0                 # Discrete semantic CFG strength
+  w_ac: 1.5                  # Continuous acoustic CFG strength
+  tau_temp: 0.8              # CTMC token sampling temperature
+  commit_clean_kv: true      # Re-project finalized t=1.0 frames into KV-cache
+  enable_aec: true
+  aec_filter_length: 512
+  aec_mu: 0.25
+  barge_in_yield_threshold: 0.45
+  barge_in_consecutive_frames: 1
+  ring_buffer_max_frames: 2  # <= 160 ms playback ring buffer flush
+  dtype: "bfloat16"
+  llm_enabled: false
+  llm_model_id: "Qwen/Qwen2.5-3B-Instruct"
+  llm_device: "cpu"            # Or "cuda:1" when DiT runs on "cuda:0"
+  llm_max_prompt_tokens: 512
+  llm_max_new_tokens: 128
+  llm_max_context_tokens: 128
+  llm_context_update_tokens: 1 # Publish each generated Qwen token to DiT's separate context KV
+  llm_audio_history_frames: 375

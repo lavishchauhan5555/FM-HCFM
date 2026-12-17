@@ -1,0 +1,67 @@
+# Lightweight Full-Duplex FD-HCFM Configuration for Local Dev / Fast Unit & Smoke Tests
+model:
+  d_sem: 64
+  d_ac: 128
+  chunk_size: 1
+  text_ahead_frames: 1
+  lid_dim: 32
+  lambda_sem: 0.5
+  lambda_text: 0.25
+  ctmc_eps_stab: 0.001
+  cfg_drop_prob: 0.15
+
+  codec:
+    backend: "mock"          # Switch to "moshi" or "transformers" to use pretrained kyutai/mimi
+    repo_id: "kyutai/mimi"
+    sample_rate: 24000
+    downsample_factor: 1920
+    frame_rate: 12.5
+    latent_dim: 512
+    semantic_codebook_size: 2048
+    num_quantizers: 8
+    freeze: true
+
+  calibration:
+    zca_lambda: 1.0e-5
+    jacobian_delta: 1.0e-3
+    max_zca_frames: 5000
+    num_jacobian_utterances: 8
+    jacobian_utterance_frames: 10
+    stats_path: "checkpoints/calibration/mimi_calibration_small.pt"
+
+  speaker_encoder:
+    backend: "builtin"
+    embedding_dim: 192
+    sample_rate: 16000
+    freeze: true
+
+  backbone:
+    dim: 256
+    depth: 4
+    heads: 4
+    dim_head: 64
+    ff_mult: 2
+    dropout: 0.0
+    init_from_xvoice: false
+
+training:
+  batch_size: 2
+  grad_accum_steps: 1
+  max_steps: 100
+  learning_rate: 1.0e-4
+  backbone_lr_scale: 1.0
+  warmup_steps: 10
+  mixed_precision: "no"
+  max_seq_frames: 64
+  save_every_steps: 50
+  val_every_steps: 50
+  log_every_steps: 10
+
+inference:
+  window_size: 3
+  w_sem: 2.0
+  w_ac: 1.5
+  tau_temp: 0.8
+  commit_clean_kv: true
+  enable_aec: true
+  dtype: "float32"
